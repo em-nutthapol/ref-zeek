@@ -322,15 +322,15 @@ Types
 
    :Type: :zeek:type:`enum`
 
-      .. zeek:enum:: PacketAnalyzer::VALIDATION_OFF PacketAnalyzer::ChecksumValidation
+      .. zeek:enum:: PacketAnalyzer::NONE PacketAnalyzer::ChecksumValidation
 
          Ignore checksums, they are never even computed.
 
-      .. zeek:enum:: PacketAnalyzer::VALIDATION_REPORT PacketAnalyzer::ChecksumValidation
+      .. zeek:enum:: PacketAnalyzer::REPORT PacketAnalyzer::ChecksumValidation
 
          Report invalid checksums, but continue processing traffic.
 
-      .. zeek:enum:: PacketAnalyzer::VALIDATION_ACTIVE PacketAnalyzer::ChecksumValidation
+      .. zeek:enum:: PacketAnalyzer::DROP PacketAnalyzer::ChecksumValidation
 
          Drop packets with invalid checksums.
 

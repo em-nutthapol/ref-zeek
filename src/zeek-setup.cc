@@ -1033,8 +1033,8 @@ SetupResult setup(int argc, char** argv, Options* zopts) {
             reporter->InternalError("Script-level checksum validation IDs not defined");
 
         checksum_validation_id->SetVal(
-            BifType::Enum::PacketAnalyzer::ChecksumValidation->GetEnumVal(BifEnum::PacketAnalyzer::VALIDATION_OFF));
-        checksum_validation = BifEnum::PacketAnalyzer::VALIDATION_OFF;
+            BifType::Enum::PacketAnalyzer::ChecksumValidation->GetEnumVal(BifEnum::PacketAnalyzer::NONE));
+        checksum_validation = BifEnum::PacketAnalyzer::NONE;
 
         // Also set the old script value in case anything relies on it
         ignore_checksums_id->SetVal(zeek::val_mgr->True());

@@ -252,7 +252,7 @@ void init_net_var() {
 
     // Prefer the ignore_checksums bool if set
     if ( id::find_val("ignore_checksums")->AsBool() )
-        checksum_validation = BifEnum::PacketAnalyzer::VALIDATION_OFF;
+        checksum_validation = BifEnum::PacketAnalyzer::NONE;
 
     partial_connection_ok = id::find_val("partial_connection_ok")->AsBool();
     tcp_SYN_ack_ok = id::find_val("tcp_SYN_ack_ok")->AsBool();
