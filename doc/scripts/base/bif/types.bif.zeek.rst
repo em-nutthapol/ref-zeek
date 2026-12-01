@@ -334,6 +334,12 @@ Types
 
          Drop packets with invalid checksums.
 
+      .. zeek:enum:: PacketAnalyzer::AUTO PacketAnalyzer::ChecksumValidation
+
+         Start out like ``REPORT``, then switch to ``NONE`` if
+         :doc:`/scripts/base/misc/find-checksum-offloading.zeek` detects
+         checksum offloading.
+
    How Zeek's packet analyzers validate checksums
 
 .. zeek:type:: Reporter::Level

@@ -254,6 +254,10 @@ void init_net_var() {
     if ( id::find_val("ignore_checksums")->AsBool() )
         checksum_validation = BifEnum::PacketAnalyzer::NONE;
 
+    // AUTO validates like REPORT until script-land switches the mode.
+    if ( checksum_validation == BifEnum::PacketAnalyzer::AUTO )
+        checksum_validation = BifEnum::PacketAnalyzer::REPORT;
+
     partial_connection_ok = id::find_val("partial_connection_ok")->AsBool();
     tcp_SYN_ack_ok = id::find_val("tcp_SYN_ack_ok")->AsBool();
     tcp_match_undelivered = id::find_val("tcp_match_undelivered")->AsBool();

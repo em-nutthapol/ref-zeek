@@ -7106,6 +7106,13 @@ export {
 	## ``NONE`` will skip computing checksums entirely, instead analyzing
 	## all traffic regardless.
 	##
+	## ``AUTO`` starts out like ``REPORT``. If
+	## :doc:`/scripts/base/misc/find-checksum-offloading.zeek` detects
+	## checksum offloading, it switches to ``NONE``. See
+	## :zeek:see:`ChecksumOffloading::bad_checksum_threshold` and
+	## :zeek:see:`ChecksumOffloading::min_packets` to tune detection.
+	## Without that script loaded, ``AUTO`` behaves like ``REPORT``.
+	##
 	## If :zeek:see:`ignore_checksums` is set to true, then this value is ignored.
 	const checksum_validation: ChecksumValidation = REPORT &redef;
 }

@@ -279,6 +279,10 @@ enum ChecksumValidation %{
 	REPORT,
 	## Drop packets with invalid checksums.
 	DROP,
+	## Start out like ``REPORT``, then switch to ``NONE`` if
+	## :doc:`/scripts/base/misc/find-checksum-offloading.zeek` detects
+	## checksum offloading.
+	AUTO,
 %}
 
 module GLOBAL;

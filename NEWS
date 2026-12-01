@@ -43,6 +43,15 @@ Breaking Changes
 New Functionality
 -----------------
 
+- The new ``PacketAnalyzer::AUTO`` value for ``PacketAnalyzer::checksum_validation``
+  starts out like ``REPORT``, then switches to ``NONE`` if checksum offloading is
+  detected:
+
+	redef PacketAnalyzer::checksum_validation = PacketAnalyzer::AUTO;
+
+  Detection is tunable via the new ``ChecksumOffloading::bad_checksum_threshold``
+  and ``ChecksumOffloading::min_packets`` options.
+
 - The HTTP analyzer now decompresses bodies with ``Content-Encoding: br``
   (Brotli) when Zeek is built with libbrotlidec. The dependency is optional and
   detected at configure time; use ``--disable-brotli`` to turn it off.
