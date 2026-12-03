@@ -885,7 +885,13 @@ jobs:
           command: ZEEK_CI_CONFIGURE_FLAGS="${ZEEK_CI_CONFIGURE_FLAGS} --include-plugins='${ZEEK_CI_WORKING_DIR}/testing/builtin-plugins/Files/protocol-plugin;${ZEEK_CI_WORKING_DIR}/testing/builtin-plugins/Files/py-lib-plugin;${ZEEK_CI_WORKING_DIR}/testing/builtin-plugins/Files/zeek-version-plugin;${ZEEK_CI_WORKING_DIR}/testing/builtin-plugins/external/zeek-perf-support;${ZEEK_CI_WORKING_DIR}/testing/builtin-plugins/external/zeek-more-hashes;${ZEEK_CI_WORKING_DIR}/testing/builtin-plugins/external/zeek-cluster-backend-nats;${ZEEK_CI_WORKING_DIR}/testing/builtin-plugins/external/zeek-kafka'" ./ci/build.sh
       - run:
           name: Test
-          command: cd testing/builtin-plugins && ../../auxil/btest/btest -d -b -j ${ZEEK_CI_BTEST_JOBS}
+          command: |
+            # We test building of plugins against the version of CMake in their
+            # `cmake_minimum_required` which is lower than the one used for
+            # building Zeek itself.
+            export PATH=/opt/cmake/bin:$PATH
+
+            cd testing/builtin-plugins && ../../auxil/btest/btest -d -b -j ${ZEEK_CI_BTEST_JOBS}
       - run:
           name: External plugin tests
           command: |
@@ -1312,9 +1318,12 @@ workflows:
           << : *FILTER_IF_PR_NOT_FULL_OR_ZEEKCTL
 
       - include-plugins-testing:
-          docker_image: zeek/zeek-ci:debian-13
-          docker_image_version: << pipeline.parameters.debian_13_image_version >>
-          requires: [build-image-debian-13]
+          # debian-12 has our minimum require CMake version (3.25 as of today).
+          # We deliberately keep this job on that platform to ensure that our
+          # CMake code used in plugins works with that version.
+          docker_image: zeek/zeek-ci:debian-12
+          docker_image_version: << pipeline.parameters.debian_12_image_version >>
+          requires: [build-image-debian-12]
           << : *FILTER_IF_PR_NOT_FULL_CI
 
   weekly_builds:
