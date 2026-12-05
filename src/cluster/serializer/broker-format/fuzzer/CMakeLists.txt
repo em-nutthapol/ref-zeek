@@ -1,6 +1,9 @@
-#
-# -fsanitize=fuzzer only works with Clang
-#
+# Only build this if other fuzzers are enabled.
+if (NOT ZEEK_ENABLE_FUZZERS)
+    return()
+endif ()
+
+# -fsanitize=fuzzer only works with clang.
 if (NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
     return()
 endif ()

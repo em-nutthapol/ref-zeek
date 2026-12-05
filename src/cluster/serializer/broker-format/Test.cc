@@ -31,7 +31,7 @@
  */
 namespace {
 
-constexpr bool enable_print_hex = true;
+constexpr bool enable_print_hex = false;
 
 void print_hex(const char* what, const zeek::byte_buffer& b) {
     if ( ! enable_print_hex )
