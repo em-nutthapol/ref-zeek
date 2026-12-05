@@ -2,7 +2,7 @@
 #
 # @TEST-EXEC: zeek -b %INPUT >out
 #
-# @TEST-EXEC: btest-diff-remove-abspath out
+# @TEST-EXEC: btest-diff out
 
 type MyRecord: record  {
 	a: addr;
@@ -14,6 +14,11 @@ type MyRecord: record  {
 type NestMyRecordAndAny: record {
 	r1: MyRecord;
 	a: any;
+};
+
+type RecordWithVector: record {
+	my_records: vector of MyRecord;
+	counts: vector of count;
 };
 
 event zeek_init()
@@ -50,6 +55,16 @@ event zeek_init()
 	local nr3a = nr3$a as table[count, string] of string;
 	print "nr3a", type_name(nr3a), nr3a;
 
+	print "=== as record with vector";
+	local rvvec1 = any_vec(any_vec(rvec1, rvec2), any_vec(1, 2, 3));
+	local rv1 = rvvec1 as RecordWithVector;
+	print "rv1", rv1, type_name(rv1$my_records), type_name(rv1$counts);
+
+	# Concrete types instead of any_vec()
+	local rvvec2 = any_vec(vector(rvec1 as MyRecord), vector(1, 2, 3));
+	local rv2 = rvvec2 as RecordWithVector;
+	print "rv2", rv2, type_name(rv2$my_records), type_name(rv2$counts);
+
 	print "=== as set";
 	local set1 = any_vec(any_vec(1, 2), any_vec(3, 4)) as set[count, count];
 	print "set1", type_name(set1), set1;
@@ -65,4 +80,10 @@ event zeek_init()
 	print "tbl2", type_name(tbl2), tbl2;
 	local tbl3 = any_vec(192.168.0.1, rvec1, 192.68.0.2, rvec2) as table[addr] of MyRecord;
 	print "tbl3", type_name(tbl3), tbl3;
+
+	# Hmm, hmm, please don't ever use this.
+	print "=== as pattern";
+	local pat1 = any_vec("^?(pattern1.*)$?", "^?(.|\\n)*(pattern1.*)") as pattern;
+	print "pat1", pat1;
+	print "pat1 in pattern1blub", pat1 in "pattern1blub";
 	}

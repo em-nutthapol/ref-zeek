@@ -12,6 +12,9 @@ nr3, NestMyRecordAndAny, [r1=[a=192.168.0.1, oa=<uninitialized>, c=4711, oc=<uni
 nr3a, table[count,string] of string, {
 [1, one] = one
 }
+=== as record with vector
+rv1, [my_records=[[a=10.0.0.1, oa=127.0.0.1, c=42, oc=4711], [a=10.0.0.1, oa=127.0.0.1, c=42, oc=<uninitialized>]], counts=[1, 2, 3]], vector of MyRecord, vector of count
+rv2, [my_records=[[a=10.0.0.1, oa=127.0.0.1, c=42, oc=4711]], counts=[1, 2, 3]], vector of MyRecord, vector of count
 === as set
 set1, set[count,count], {
 [1, 2],
@@ -38,3 +41,6 @@ tbl3, table[addr] of MyRecord, {
 [192.68.0.2] = [a=10.0.0.1, oa=127.0.0.1, c=42, oc=<uninitialized>],
 [192.168.0.1] = [a=10.0.0.1, oa=127.0.0.1, c=42, oc=4711]
 }
+=== as pattern
+pat1, /^?(pattern1.*)$?/
+pat1 in pattern1blub, T

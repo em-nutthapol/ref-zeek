@@ -4326,20 +4326,20 @@ ValPtr value_or_attempt_to_cast_any_vec_to_type(const ValPtr& v, const TypePtr& 
     if ( ! v )
         return nullptr;
 
-    if ( zeek::same_type(v->GetType(), t) )
+    if ( t->Tag() == TYPE_ANY ) // Can always assign v to any.
         return v;
 
-    if ( ! detail::can_cast_any_vec_to_type(v->GetType().get(), t.get()) ) {
-        err += "expected " + obj_desc_short(t) + ", got " + obj_desc_short(v->GetType());
-        return nullptr;
-    }
+    const auto& vt = v->GetType();
 
-    if ( ! is_any_vec(v->GetType()) ) {
-        err += "expected nested vector of any, got " + obj_desc_short(v->GetType());
-        return nullptr;
-    }
+    if ( detail::can_cast_any_vec_to_type(vt.get(), t.get()) )
+        return zeek::detail::attempt_to_cast_any_vec_to_type(*v->AsVectorVal(), t, err);
 
-    return zeek::detail::attempt_to_cast_any_vec_to_type(*v->AsVectorVal(), t, err);
+    if ( zeek::same_type(vt, t) )
+        return v;
+
+    err += util::fmt("%sexpected %s, got %s", err.empty() ? "" : " ", obj_desc_short(t).c_str(),
+                     obj_desc_short(vt).c_str());
+    return nullptr;
 }
 
 } // namespace
@@ -4348,47 +4348,74 @@ bool detail::can_cast_any_vec_to_type(const Type* s, const Type* t) {
     if ( ! is_any_vec(s) )
         return false;
 
-    return t->Tag() == TYPE_RECORD || t->Tag() == TYPE_TABLE || t->Tag() == TYPE_PATTERN || t->Tag() == TYPE_OPAQUE;
+    return (t->Tag() == TYPE_VECTOR && ! is_any_vec(t)) || t->Tag() == TYPE_RECORD || t->Tag() == TYPE_TABLE ||
+           t->Tag() == TYPE_PATTERN || t->Tag() == TYPE_OPAQUE;
 }
 
-// This nugget allows to convert nested vector of any constructs to concrete
-// record, table/set or pattern instances. The primary motivation here is to
-// have a bridge from the original Broker format, which essentially lowers
-// complex Zeek values to vectors of mixed atomic broker data values during
-// serialization. When unserializing without a concrete type (any), the
-// script-layer receives vector of any instances representing the data on
-// the wire. This function can be used to convert such vector of any instance
-// to concrete types.
+// This nugget allows to lift a nested vector of any holding atomic Zeek values
+// to record, table/set or pattern instances. The primary motivation here is to
+// have a bridge from the cluster serialization format (inherited from Broker)
+// which essentially lowers complex Zeek values to vectors of mixed atomic values
+// during serialization. When unserializing without a concrete type (any), the
+// script-layer receives this lowered representation as vector of any.
 //
 // This is here to replace the data_to_val() code in broker/Data.cc that uses
 // the Broker::Data, opaque of Broker::Data, Broker::detail::DataVal, broker::data
-// detour which is aimed to be replaced by using just the native Zeek types.
+// detour by using Zeek native types and values directly.
 //
 // TODO: Opaque values. These are also serialized as vectors on the wire, but
 // the new broker-format doesn't yet support them, so this doesn't either.
 ValPtr detail::attempt_to_cast_any_vec_to_type(const VectorVal& any_vec, const TypePtr& t, std::string& err) {
     switch ( t->Tag() ) {
+        case TYPE_VECTOR: {
+            auto vt = cast_intrusive<VectorType>(t);
+            auto vv = make_intrusive<VectorVal>(vt);
+
+            size_t n = any_vec.Size();
+            vv->Resize(n);
+
+            for ( size_t i = 0; i < n; i++ ) {
+                auto v = any_vec.ValAt(i);
+                if ( ! v ) // A hole!
+                    continue;
+
+                auto lifted = value_or_attempt_to_cast_any_vec_to_type(v, vt->Yield(), err);
+                if ( ! lifted )
+                    return nullptr;
+
+                vv->Assign(i, std::move(lifted));
+            }
+
+            return vv;
+        }
         case TYPE_RECORD: {
             auto rt = cast_intrusive<RecordType>(t);
             auto rv = make_intrusive<RecordVal>(rt);
             size_t num_fields = static_cast<size_t>(rt->NumFields());
 
+            // If the vector is longer than the record type has fields,
+            // the extra entries are ignored. This is on purpose for a
+            // bit of forward compatibility.
             for ( size_t i = 0; i < num_fields; i++ ) {
                 const auto& ft = rt->GetFieldType(i);
                 const auto& fv = any_vec.ValAt(i);
 
-                auto effective_fv = value_or_attempt_to_cast_any_vec_to_type(fv, ft, err);
+                if ( ! fv ) {
+                    const auto* decl = rt->FieldDecl(i);
 
-                if ( ! effective_fv ) {
-                    auto decl = rt->FieldDecl(i);
+                    // Hole and optional field? Skip it.
                     if ( decl->GetAttr(detail::ATTR_OPTIONAL) != Attr::nil )
                         continue;
 
-                    // If the destination field isn't optional, bail.
+                    err = util::fmt("non-optional field %s missing for %s", decl->id, rt->GetName().c_str());
                     return nullptr;
                 }
 
-                rv->Assign(i, std::move(effective_fv));
+                auto lifted = value_or_attempt_to_cast_any_vec_to_type(fv, ft, err);
+                if ( ! lifted )
+                    return nullptr;
+
+                rv->Assign(i, std::move(lifted));
             }
 
             return rv;
@@ -4398,7 +4425,6 @@ ValPtr detail::attempt_to_cast_any_vec_to_type(const VectorVal& any_vec, const T
             auto tv = make_intrusive<TableVal>(tt);
             bool is_table = tt->IsTable();
             const auto& itypes = tt->GetIndexTypes();
-            const auto& ytype = tt->Yield();
 
             // Iterate all elements. Composite index is
             // expected to be a nested vector of any.
@@ -4407,6 +4433,11 @@ ValPtr detail::attempt_to_cast_any_vec_to_type(const VectorVal& any_vec, const T
                 ValPtr value;
 
                 auto vkey = any_vec.ValAt(i);
+
+                if ( ! vkey ) {
+                    err = "hole in table key";
+                    return nullptr;
+                }
 
                 if ( itypes.size() > 1 ) {
                     if ( vkey->GetType()->Tag() != TYPE_VECTOR ) {
@@ -4422,7 +4453,7 @@ ValPtr detail::attempt_to_cast_any_vec_to_type(const VectorVal& any_vec, const T
                     }
 
                     std::vector<zeek::ValPtr> index_vals;
-                    index_vals.reserve(any_vec.Size());
+                    index_vals.reserve(itypes.size());
 
                     for ( size_t j = 0; j < vkey_vec->Size(); j++ ) {
                         auto key_j = vkey_vec->ValAt(j);
@@ -4443,9 +4474,8 @@ ValPtr detail::attempt_to_cast_any_vec_to_type(const VectorVal& any_vec, const T
                         return nullptr;
                 }
                 else {
-                    // That's probably a bug
-                    reporter->InternalWarning("itypes size is 0");
-                    err += "itypes size 0";
+                    // Probably a bug!
+                    reporter->InternalError("itypes size is 0");
                     return nullptr;
                 }
 
@@ -4489,8 +4519,13 @@ ValPtr detail::attempt_to_cast_any_vec_to_type(const VectorVal& any_vec, const T
 
             auto matcher =
                 std::make_unique<RE_Matcher>(exact->AsString()->CheckString(), anywhere->AsString()->CheckString());
-            auto pv = make_intrusive<PatternVal>(matcher.release());
-            return pv;
+
+            if ( ! matcher->Compile() ) {
+                err = "failed to compile matcher";
+                return nullptr;
+            }
+
+            return make_intrusive<PatternVal>(matcher.release());
         }
 
         case TYPE_OPAQUE: {
@@ -4499,7 +4534,7 @@ ValPtr detail::attempt_to_cast_any_vec_to_type(const VectorVal& any_vec, const T
         }
 
         default: {
-            reporter->InternalWarning("attempt_to_cast_any_vec_to_type: should not be reacheed");
+            reporter->InternalWarning("attempt_to_cast_any_vec_to_type: should not be reached");
             return nullptr;
         }
     }
