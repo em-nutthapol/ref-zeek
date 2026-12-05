@@ -32,6 +32,10 @@
 
 namespace zeek::cluster::format::broker::bin::v1::detail {
 
+using TraversalCode = zeek::detail::TraversalCode;
+using TraversalCode::TC_ABORTALL;
+using TraversalCode::TC_CONTINUE;
+
 namespace {
 
 using It = std::back_insert_iterator<zeek::byte_buffer>;
@@ -127,10 +131,6 @@ It encode_vector_start(size_t len, It out) {
  * A sink to serialize a Zeek value.
  */
 struct SerializerSink {
-    using TraversalCode = zeek::detail::TraversalCode;
-    using TraversalCode::TC_ABORTALL;
-    using TraversalCode::TC_CONTINUE;
-
     SerializerSink(std::back_insert_iterator<zeek::byte_buffer> out) : out(out) {}
 
     TraversalCode Bool(bool b) {
@@ -744,9 +744,6 @@ ValPtr unserialize(zeek::byte_buffer_span buffer_span, const zeek::TypePtr& typ)
 
 
 bool BrokerFormatBinV1_Serializer::SerializeEvent(byte_buffer& buf, const cluster::Event& event) {
-    using TraversalCode = zeek::detail::TraversalCode;
-    using TraversalCode::TC_CONTINUE;
-
     SerializerSink sink{std::back_insert_iterator(buf)};
 
     // Write out protocol version an message type followed by a variable sized vector,
