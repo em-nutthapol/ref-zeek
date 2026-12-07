@@ -11,5 +11,5 @@ set ERRORLEVEL=
 mkdir build
 cd build
 
-cmake.exe .. -DCMAKE_BUILD_TYPE=release -DVCPKG_TARGET_TRIPLET="x64-windows-static" -DENABLE_ZEEK_UNIT_TESTS=yes -DENABLE_CCACHE=yes -G Ninja
+cmake.exe .. -DCMAKE_BUILD_TYPE=release -DVCPKG_TARGET_TRIPLET="x64-windows-static" -DENABLE_ZEEK_UNIT_TESTS=yes -DENABLE_CCACHE=yes -DDISABLE_SPICY=ON -G Ninja
 if %ERRORLEVEL% neq 0 exit %ERRORLEVEL%
